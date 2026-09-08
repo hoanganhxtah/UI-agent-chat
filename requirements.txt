@@ -1,0 +1,4 @@
+# Streamlit frontend
+streamlit
+httpx
+pydantic-settings>=2.0

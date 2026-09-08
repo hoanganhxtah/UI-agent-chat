@@ -1,0 +1,10 @@
+[theme]
+base = "dark"
+primaryColor = "#7C3AED"
+
+[server]
+headless = true
+port = 8502
+
+[browser]
+gatherUsageStats = false

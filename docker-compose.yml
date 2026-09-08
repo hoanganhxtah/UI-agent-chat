@@ -1,0 +1,13 @@
+services:
+  ui_chat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ui_chat:latest
+    container_name: ui_chat
+    ports:
+      - "8502:8502"
+    env_file:
+      - .env
+    restart: unless-stopped
+
