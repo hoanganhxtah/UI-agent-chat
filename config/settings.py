@@ -12,7 +12,7 @@ UI_ENV_FILE = UI_ROOT / ".env"
 class UIAPISettings(BaseSettings):
     """Connection settings for the Agent API used by the UI."""
 
-    API_BASE_URL: str = "http://localhost:8000"
+    API_BASE_URL: str = "http://localhost:8001"
     API_REQUEST_TIMEOUT_SECONDS: float = 120.0
 
     model_config = SettingsConfigDict(

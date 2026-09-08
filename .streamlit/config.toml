@@ -4,7 +4,7 @@ primaryColor = "#7C3AED"
 
 [server]
 headless = true
-port = 8502
+port = 8000
 
 [browser]
 gatherUsageStats = false
