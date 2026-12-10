@@ -1,5 +1,6 @@
 """Chat component: renders message history and reasoning steps."""
 
+import html
 import streamlit as st
 
 _STEP_ICONS = {
@@ -56,7 +57,7 @@ def render_messages(messages: list):
                 if thinking.strip():
                     with st.expander("💭 Thinking", expanded=False):
                         st.markdown(
-                            f"<div style='opacity:0.55; font-size:0.9em; white-space:pre-wrap'>{thinking}</div>",
+                            f"<div style='opacity:0.55; font-size:0.9em; white-space:pre-wrap'>{html.escape(thinking)}</div>",
                             unsafe_allow_html=True,
                         )
 

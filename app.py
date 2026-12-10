@@ -1,5 +1,6 @@
 """Super_RAGentic — Streamlit Chat UI."""
 
+import html
 import re
 import time
 import streamlit as st
@@ -69,7 +70,7 @@ def _render_thinking(text: str, expanded: bool = False):
         return
     with st.expander("💭 Thinking", expanded=expanded):
         st.markdown(
-            f"<div style='opacity:0.55; font-size:0.9em; white-space:pre-wrap'>{text}</div>",
+            f"<div style='opacity:0.55; font-size:0.9em; white-space:pre-wrap'>{html.escape(text)}</div>",
             unsafe_allow_html=True,
         )
 
