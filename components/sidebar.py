@@ -21,6 +21,9 @@ def _init_state():
     if "use_stream" not in st.session_state:
         st.session_state.use_stream = True
 
+    if "active_view" not in st.session_state:
+        st.session_state.active_view = "💬 Chat"
+
 
 def render_sidebar():
     """Draw the sidebar and return (active_thread_id, show_steps, use_stream)."""
@@ -29,6 +32,14 @@ def render_sidebar():
     with st.sidebar:
         st.markdown("## 🧠 Super_RAGentic")
         st.caption("Multi-Agent RAG Assistant")
+
+        st.radio(
+            "Chế độ",
+            ["💬 Chat", "📚 Kho dữ liệu"],
+            horizontal=True,
+            label_visibility="collapsed",
+            key="active_view",
+        )
 
         st.divider()
 

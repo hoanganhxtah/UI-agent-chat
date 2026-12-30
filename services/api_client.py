@@ -1,5 +1,6 @@
 """HTTP client wrapper for the FastAPI backend."""
 
+import base64
 import json
 import httpx
 from typing import Generator
@@ -78,3 +79,22 @@ def stream_agent(
                             yield json.loads(line[6:])
                         except json.JSONDecodeError:
                             pass
+
+
+def get_documents() -> dict:
+    """Fetch ingested document list and collection summary."""
+    r = httpx.get(f"{UI_URL}/documents", timeout=30)
+    r.raise_for_status()
+    return r.json()
+
+
+def upload_document(file_name: str, file_bytes: bytes) -> dict:
+    """Upload a single file (base64) to ingest into the knowledge base."""
+    encoded = base64.b64encode(file_bytes).decode("ascii")
+    r = httpx.post(
+        f"{UI_URL}/documents/upload",
+        json={"file_name": file_name, "content_base64": encoded},
+        timeout=TIMEOUT,
+    )
+    r.raise_for_status()
+    return r.json()

@@ -3,10 +3,11 @@
 import html
 import re
 import time
+import httpx
 import streamlit as st
 from components.sidebar import render_sidebar
 from components.chat import render_messages
-from services.api_client import post_agent, stream_agent
+from services.api_client import get_documents, post_agent, stream_agent, upload_document
 
 st.set_page_config(
     page_title="Super_RAGentic",
@@ -73,6 +74,107 @@ def _render_thinking(text: str, expanded: bool = False):
             f"<div style='opacity:0.55; font-size:0.9em; white-space:pre-wrap'>{html.escape(text)}</div>",
             unsafe_allow_html=True,
         )
+
+
+_DEFAULT_UPLOAD_TYPES = [
+    "pdf", "docx", "pptx", "xlsx", "html", "htm", "md", "txt", "rst", "asciidoc", "adoc"
+]
+_MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+
+
+def _api_error_detail(exc: Exception) -> str:
+    if isinstance(exc, httpx.HTTPStatusError):
+        try:
+            detail = exc.response.json().get("detail")
+            if detail:
+                return str(detail)
+        except ValueError:
+            pass
+        return f"HTTP {exc.response.status_code}: {exc.response.text}"
+    return str(exc)
+
+
+def _render_knowledge_base():
+    col_title, col_refresh = st.columns([5, 1])
+    with col_title:
+        st.subheader("📚 Kho dữ liệu RAG")
+    with col_refresh:
+        if st.button("🔄 Làm mới", use_container_width=True):
+            st.rerun()
+
+    for level, msg in st.session_state.pop("kb_flash", []):
+        getattr(st, level)(msg)
+
+    try:
+        kb = get_documents()
+    except Exception as exc:
+        st.error(f"❌ Không kết nối được kho dữ liệu: {_api_error_detail(exc)}")
+        return
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Số bộ dữ liệu (Files)", kb.get("total_files", 0))
+    c2.metric("Tổng số Chunks", kb.get("total_chunks", 0))
+    c3.metric("Collection", kb.get("collection", "-"))
+    st.caption(f"Embedding model: `{kb.get('embedding_model', '-')}`")
+
+    st.divider()
+    st.markdown("#### ⬆️ Upload tài liệu để Ingest thêm")
+    exts = [e.lstrip(".") for e in kb.get("supported_extensions", [])] or _DEFAULT_UPLOAD_TYPES
+    seq = st.session_state.get("kb_upload_seq", 0)
+    files = st.file_uploader(
+        "Chọn một hoặc nhiều file (tối đa 20MB/file — trùng tên sẽ cập nhật lại file cũ)",
+        type=exts,
+        accept_multiple_files=True,
+        key=f"kb_uploader_{seq}",
+    )
+
+    if st.button("🚀 Bắt đầu Ingest", type="primary", disabled=not files):
+        notices: list[tuple[str, str]] = []
+        for f in files:
+            if f.size > _MAX_UPLOAD_BYTES:
+                notices.append(("error", f"❌ `{f.name}` vượt giới hạn 20MB."))
+                continue
+            with st.spinner(f"Đang ingest `{f.name}`…"):
+                try:
+                    res = upload_document(f.name, f.getvalue())
+                    if res.get("status") == "success":
+                        notices.append((
+                            "success",
+                            f"✅ `{f.name}` → đã nạp {res.get('chunks_added', 0)} chunk "
+                            f"({res.get('took_ms', 0)} ms).",
+                        ))
+                    else:
+                        notices.append((
+                            "warning",
+                            f"⚠️ `{f.name}` không trích xuất được nội dung text.",
+                        ))
+                except Exception as exc:
+                    notices.append(("error", f"❌ `{f.name}` lỗi: {_api_error_detail(exc)}"))
+        st.session_state.kb_flash = notices
+        st.session_state.kb_upload_seq = seq + 1
+        st.rerun()
+
+    st.divider()
+    st.markdown("#### 📄 Danh sách dữ liệu đã Ingest")
+    docs = kb.get("documents", [])
+    if not docs:
+        st.info("Collection hiện đang rỗng. Hãy upload tài liệu ở trên để ingest.")
+    else:
+        rows = [
+            {
+                "Tên file": d.get("file_name", ""),
+                "Định dạng": d.get("extension", ""),
+                "Số chunk": d.get("chunk_count", 0),
+                "Nguồn": d.get("source", ""),
+            }
+            for d in docs
+        ]
+        st.dataframe(rows, use_container_width=True, hide_index=True)
+
+
+if st.session_state.get("active_view") == "📚 Kho dữ liệu":
+    _render_knowledge_base()
+    st.stop()
 
 
 # ── Chat history ──────────────────────────────────────────────────────────────
